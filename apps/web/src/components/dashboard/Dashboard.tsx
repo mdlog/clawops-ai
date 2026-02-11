@@ -1,6 +1,7 @@
 "use client";
 
-import { useTxHistory, TransactionRecord } from "@/hooks/useTxHistory";
+import { useSharedTxHistory } from "@/hooks/TxHistoryProvider";
+import type { TransactionRecord } from "@/hooks/useTxHistory";
 import { useAccount, useBalance } from "wagmi";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -20,7 +21,7 @@ interface DashboardProps {
 export function Dashboard({ onExecuteStrategy }: DashboardProps) {
   const { address } = useAccount();
   const { data: balance, refetch: refetchBalance } = useBalance({ address, query: { refetchInterval: 5000 } });
-  const { getRecent, history } = useTxHistory();
+  const { getRecent, history } = useSharedTxHistory();
 
   const [balanceDisplay, setBalanceDisplay] = useState("0.00");
   const [showSettings, setShowSettings] = useState(false);

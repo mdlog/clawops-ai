@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { ViewContainer } from "@/components/layout/ViewContainer";
+import { TxHistoryProvider } from "@/hooks/TxHistoryProvider";
 
 export default function Home() {
   const [pendingCommand, setPendingCommand] = useState<string | null>(null);
@@ -72,15 +73,17 @@ export default function Home() {
       </header>
 
       {/* Main Layout with Sidebar */}
-      <div className="relative z-10 flex flex-1 overflow-hidden">
-        {/* Sidebar */}
-        <Sidebar onQuickAction={handleQuickAction} />
+      <TxHistoryProvider>
+        <div className="relative z-10 flex flex-1 overflow-hidden">
+          {/* Sidebar */}
+          <Sidebar onQuickAction={handleQuickAction} />
 
-        {/* Main Content Area */}
-        <main className="flex-1 overflow-hidden flex flex-col">
-          <ViewContainer externalCommand={consumePendingCommand} />
-        </main>
-      </div>
+          {/* Main Content Area */}
+          <main className="flex-1 overflow-hidden flex flex-col">
+            <ViewContainer externalCommand={consumePendingCommand} />
+          </main>
+        </div>
+      </TxHistoryProvider>
 
       {/* Footer */}
       <footer className="relative z-10 glass-strong border-t border-[rgba(0,255,136,0.06)]">

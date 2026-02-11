@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAccount, useBalance } from "wagmi";
-import { useTxHistory } from "@/hooks/useTxHistory";
+import { useSharedTxHistory } from "@/hooks/TxHistoryProvider";
 import { useToast } from "@/components/notifications/ToastContainer";
 
 interface SidebarProps {
@@ -12,7 +12,7 @@ interface SidebarProps {
 export function Sidebar({ onQuickAction }: SidebarProps) {
   const { address, isConnected } = useAccount();
   const { data: balanceData } = useBalance({ address, query: { refetchInterval: 5000 } });
-  const { getRecent } = useTxHistory();
+  const { getRecent } = useSharedTxHistory();
   const { addToast } = useToast();
   const [copiedAddress, setCopiedAddress] = useState(false);
 

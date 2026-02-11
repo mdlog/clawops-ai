@@ -5,7 +5,7 @@ import { useAccount } from "wagmi";
 import { parseEther } from "viem";
 import { useAgent } from "@/hooks/useAgent";
 import { useExecute } from "@/hooks/useExecute";
-import { useTxHistory } from "@/hooks/useTxHistory";
+import { useSharedTxHistory } from "@/hooks/TxHistoryProvider";
 import { useToast } from "@/components/notifications/ToastContainer";
 import { CommandInput } from "./CommandInput";
 import { MessageBubble } from "./MessageBubble";
@@ -43,7 +43,7 @@ export function ChatInterface({ pendingCommand }: ChatInterfaceProps) {
     isConfirmed,
     error: txError,
   } = useExecute();
-  const { addTransaction, confirmTransaction, failTransaction } = useTxHistory();
+  const { addTransaction, confirmTransaction, failTransaction } = useSharedTxHistory();
   const { addToast } = useToast();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
