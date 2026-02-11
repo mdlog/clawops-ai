@@ -9,7 +9,15 @@ import type { AgentResponse, Workflow, WorkflowStep } from "@clawops/shared";
 
 export async function POST(req: Request) {
   try {
-    const { command, walletAddress } = await req.json();
+    const { command, walletAddress, userSettings } = await req.json();
+
+    // Parse user-configured limits for safety checks
+    const customLimits = userSettings
+      ? {
+          dailyLimitBnb: parseFloat(userSettings.dailyLimit || "1.0"),
+          perTxLimitBnb: parseFloat(userSettings.perTxLimit || "0.5"),
+        }
+      : undefined;
 
     if (!command || !walletAddress) {
       return NextResponse.json(
@@ -93,7 +101,7 @@ export async function POST(req: Request) {
 
     // Handle MULTI_STEP workflows
     if (parsedAction.type === "MULTI_STEP" && parsedAction.steps) {
-      const safetyResult = checkSafety(parsedAction);
+      const safetyResult = checkSafety(parsedAction, customLimits);
 
       if (!safetyResult.passed) {
         return NextResponse.json({
@@ -147,7 +155,7 @@ export async function POST(req: Request) {
     }
 
     // Handle single-action transactions (TRANSFER_NATIVE, TOKEN_TRANSFER, TOKEN_APPROVE, SWAP_TOKENS)
-    const safetyResult = checkSafety(parsedAction);
+    const safetyResult = checkSafety(parsedAction, customLimits);
 
     if (!safetyResult.passed) {
       return NextResponse.json({

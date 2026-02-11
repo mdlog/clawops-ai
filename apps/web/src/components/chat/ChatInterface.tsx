@@ -16,6 +16,7 @@ import {
   TOKENS,
   WBNB_ADDRESS,
 } from "@clawops/shared";
+import { useSettings } from "@/hooks/useSettings";
 
 interface ChatInterfaceProps {
   pendingCommand?: () => string | null;
@@ -45,6 +46,7 @@ export function ChatInterface({ pendingCommand }: ChatInterfaceProps) {
   } = useExecute();
   const { addTransaction, confirmTransaction, failTransaction } = useSharedTxHistory();
   const { addToast } = useToast();
+  const { settings } = useSettings();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -75,17 +77,17 @@ export function ChatInterface({ pendingCommand }: ChatInterfaceProps) {
     if (pendingCommand && address) {
       const cmd = pendingCommand();
       if (cmd) {
-        sendCommand(cmd, address);
+        sendCommand(cmd, address, settings);
       }
     }
-  }, [pendingCommand, address, sendCommand]);
+  }, [pendingCommand, address, sendCommand, settings]);
 
   const handleSendCommand = useCallback(
     (command: string) => {
       if (!address) return;
-      sendCommand(command, address);
+      sendCommand(command, address, settings);
     },
-    [address, sendCommand]
+    [address, sendCommand, settings]
   );
 
   const handleConfirmTx = useCallback(() => {

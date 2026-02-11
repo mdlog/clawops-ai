@@ -3,8 +3,11 @@
 import { useSharedTxHistory } from "@/hooks/TxHistoryProvider";
 import type { TransactionRecord } from "@/hooks/useTxHistory";
 import { useAccount, useBalance } from "wagmi";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { parseEther } from "viem";
 import Link from "next/link";
+import { useExecute } from "@/hooks/useExecute";
+import { useToast } from "@/components/notifications/ToastContainer";
 import { TransactionChart } from "./TransactionChart";
 import { AdvancedFilters } from "./AdvancedFilters";
 import { SettingsPanel } from "./SettingsPanel";
@@ -21,7 +24,9 @@ interface DashboardProps {
 export function Dashboard({ onExecuteStrategy }: DashboardProps) {
   const { address } = useAccount();
   const { data: balance, refetch: refetchBalance } = useBalance({ address, query: { refetchInterval: 5000 } });
-  const { getRecent, history } = useSharedTxHistory();
+  const { getRecent, history, addTransaction } = useSharedTxHistory();
+  const { sendNative } = useExecute();
+  const { addToast } = useToast();
 
   const [balanceDisplay, setBalanceDisplay] = useState("0.00");
   const [showSettings, setShowSettings] = useState(false);
@@ -87,6 +92,22 @@ export function Dashboard({ onExecuteStrategy }: DashboardProps) {
 
     setFilteredTxs(filtered);
   }, [history, activeFilters]);
+
+  // Handle simulation confirm -> execute transaction
+  const handleSimulationConfirm = useCallback(
+    (txData: { amount: string; recipient: string }) => {
+      const valueWei = parseEther(txData.amount);
+      addTransaction({
+        hash: "",
+        type: "TRANSFER_NATIVE",
+        amount: txData.amount,
+        recipient: txData.recipient,
+      });
+      sendNative(txData.recipient, valueWei);
+      addToast("Transaction submitted to wallet", "info");
+    },
+    [sendNative, addTransaction, addToast]
+  );
 
   const recent = getRecent(5);
   const pending = recent.filter((tx) => tx.status === "pending");
@@ -319,7 +340,7 @@ export function Dashboard({ onExecuteStrategy }: DashboardProps) {
       </div>
 
       {/* Modal Components */}
-      <TransactionSimulation isOpen={showSimulation} onClose={() => setShowSimulation(false)} currentBalance={balanceDisplay} />
+      <TransactionSimulation isOpen={showSimulation} onClose={() => setShowSimulation(false)} currentBalance={balanceDisplay} onConfirm={handleSimulationConfirm} />
       <BatchOperations isOpen={showBatch} onClose={() => setShowBatch(false)} currentBalance={balanceDisplay} />
       <SettingsPanel isOpen={showSettings} onClose={() => setShowSettings(false)} />
     </div>

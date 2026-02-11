@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useState, useEffect } from "react";
+import { useSettings } from "@/hooks/useSettings";
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -9,16 +9,12 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
-  const [settings, setSettings] = useLocalStorage("agent_settings", {
-    dailyLimit: "1.0",
-    perTxLimit: "0.5",
-    gasLimit: "500000",
-    autoConfirm: false,
-    toastDuration: "4000",
-    soundEnabled: true,
-  });
-
+  const { settings, setSettings } = useSettings();
   const [formData, setFormData] = useState(settings);
+
+  useEffect(() => {
+    setFormData(settings);
+  }, [settings]);
 
   const handleChange = (key: string, value: string | boolean) => {
     const updated = { ...formData, [key]: value };

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAccount, useBalance } from "wagmi";
 import { useSharedTxHistory } from "@/hooks/TxHistoryProvider";
 import { useToast } from "@/components/notifications/ToastContainer";
+import { useSettings } from "@/hooks/useSettings";
 
 interface SidebarProps {
   onQuickAction?: (command: string) => void;
@@ -14,6 +15,7 @@ export function Sidebar({ onQuickAction }: SidebarProps) {
   const { data: balanceData } = useBalance({ address, query: { refetchInterval: 5000 } });
   const { getRecent } = useSharedTxHistory();
   const { addToast } = useToast();
+  const { settings } = useSettings();
   const [copiedAddress, setCopiedAddress] = useState(false);
 
   const copyAddress = () => {
@@ -168,15 +170,15 @@ export function Sidebar({ onQuickAction }: SidebarProps) {
           <div className="glass rounded-lg p-3 space-y-2 text-xs">
             <div className="flex justify-between">
               <span className="text-white/50">Per TX:</span>
-              <span className="text-[#00ff88]">0.5 BNB</span>
+              <span className="text-[#00ff88]">{settings.perTxLimit} BNB</span>
             </div>
             <div className="flex justify-between">
               <span className="text-white/50">Daily:</span>
-              <span className="text-[#00ff88]">1.0 BNB</span>
+              <span className="text-[#00ff88]">{settings.dailyLimit} BNB</span>
             </div>
             <div className="flex justify-between">
               <span className="text-white/50">Gas Limit:</span>
-              <span className="text-[#00ff88]">500k</span>
+              <span className="text-[#00ff88]">{Number(settings.gasLimit) >= 1000 ? `${Math.round(Number(settings.gasLimit) / 1000)}k` : settings.gasLimit}</span>
             </div>
           </div>
         </div>

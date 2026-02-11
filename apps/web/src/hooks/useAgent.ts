@@ -39,7 +39,8 @@ export function useAgent() {
   });
 
   const sendCommand = useCallback(
-    async (command: string, walletAddress: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async (command: string, walletAddress: string, userSettings?: any) => {
       const userMsg: ChatMessage = {
         id: Date.now().toString(),
         role: "user",
@@ -57,7 +58,7 @@ export function useAgent() {
         const res = await fetch("/api/agent", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ command, walletAddress }),
+          body: JSON.stringify({ command, walletAddress, userSettings }),
         });
         const data: AgentResponse = await res.json();
 

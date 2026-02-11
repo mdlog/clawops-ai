@@ -7,7 +7,10 @@ import {
   TOKENS,
 } from "@clawops/shared";
 
-export function checkSafety(action: ParsedAction): SafetyCheckResult {
+export function checkSafety(
+  action: ParsedAction,
+  customLimits?: { dailyLimitBnb?: number; perTxLimitBnb?: number }
+): SafetyCheckResult {
   if (action.type === "REFUSED") {
     return {
       passed: false,
@@ -34,7 +37,7 @@ export function checkSafety(action: ParsedAction): SafetyCheckResult {
     let allPassed = true;
 
     for (let i = 0; i < action.steps.length; i++) {
-      const stepResult = checkSafety(action.steps[i]);
+      const stepResult = checkSafety(action.steps[i], customLimits);
       stepResult.checks.forEach((c) => {
         allChecks.push({ ...c, name: `Step ${i + 1}: ${c.name}` });
       });
@@ -103,23 +106,27 @@ export function checkSafety(action: ParsedAction): SafetyCheckResult {
     const isBnbTransfer = action.type === "TRANSFER_NATIVE";
     const isBnbSwap = action.type === "SWAP_TOKENS" && action.params.fromToken?.toUpperCase() === "BNB";
 
+    // Use custom limits from user settings, fall back to constants
+    const maxPerTx = customLimits?.perTxLimitBnb ?? MAX_SINGLE_TRANSFER_BNB;
+    const maxDaily = customLimits?.dailyLimitBnb ?? DAILY_LIMIT_BNB;
+
     if (isBnbTransfer || isBnbSwap) {
       checks.push({
         name: "Single Transfer Limit",
-        passed: amount <= MAX_SINGLE_TRANSFER_BNB,
+        passed: amount <= maxPerTx,
         message:
-          amount <= MAX_SINGLE_TRANSFER_BNB
-            ? `${amount} BNB within limit (max ${MAX_SINGLE_TRANSFER_BNB} BNB)`
-            : `${amount} BNB exceeds single transfer limit of ${MAX_SINGLE_TRANSFER_BNB} BNB`,
+          amount <= maxPerTx
+            ? `${amount} BNB within limit (max ${maxPerTx} BNB)`
+            : `${amount} BNB exceeds single transfer limit of ${maxPerTx} BNB`,
       });
 
       checks.push({
         name: "Daily Limit",
-        passed: amount <= DAILY_LIMIT_BNB,
+        passed: amount <= maxDaily,
         message:
-          amount <= DAILY_LIMIT_BNB
-            ? `${amount} BNB within daily limit (max ${DAILY_LIMIT_BNB} BNB)`
-            : `${amount} BNB exceeds daily limit of ${DAILY_LIMIT_BNB} BNB`,
+          amount <= maxDaily
+            ? `${amount} BNB within daily limit (max ${maxDaily} BNB)`
+            : `${amount} BNB exceeds daily limit of ${maxDaily} BNB`,
       });
     }
   }

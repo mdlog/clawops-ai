@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { useAccount } from "wagmi";
+import { parseEther } from "viem";
 import { useToast } from "@/components/notifications/ToastContainer";
 
 interface SimulationData {
   amount: string;
   recipient: string;
   estimatedGas: string;
+  gasPrice: string;
   totalCost: string;
   finalBalance: string;
   riskLevel: "low" | "medium" | "high";
@@ -17,7 +20,7 @@ interface TransactionSimulationProps {
   isOpen: boolean;
   onClose: () => void;
   currentBalance: string;
-  onConfirm?: () => void;
+  onConfirm?: (txData: { amount: string; recipient: string }) => void;
 }
 
 export function TransactionSimulation({
@@ -27,16 +30,22 @@ export function TransactionSimulation({
   onConfirm,
 }: TransactionSimulationProps) {
   const { addToast } = useToast();
+  const { address } = useAccount();
   const [formData, setFormData] = useState({
     amount: "",
     recipient: "",
   });
-
   const [simulation, setSimulation] = useState<SimulationData | null>(null);
+  const [isSimulating, setIsSimulating] = useState(false);
 
-  const handleSimulate = () => {
+  const handleSimulate = async () => {
     if (!formData.amount || !formData.recipient) {
-      addToast("⚠️ Please fill in all fields", "warning");
+      addToast("Please fill in all fields", "warning");
+      return;
+    }
+
+    if (!address) {
+      addToast("Wallet not connected", "error");
       return;
     }
 
@@ -44,51 +53,91 @@ export function TransactionSimulation({
     const currentBal = parseFloat(currentBalance);
 
     if (amount <= 0) {
-      addToast("❌ Amount must be greater than 0", "error");
+      addToast("Amount must be greater than 0", "error");
       return;
     }
 
     if (!formData.recipient.match(/^0x[a-fA-F0-9]{40}$/)) {
-      addToast("❌ Invalid Ethereum address", "error");
+      addToast("Invalid address format", "error");
       return;
     }
 
-    // Simulate gas calculation (0.0005 BNB per transfer)
-    const estimatedGas = "0.0005";
-    const gasCost = parseFloat(estimatedGas);
-    const totalCost = amount + gasCost;
-    const finalBalance = currentBal - totalCost;
+    setIsSimulating(true);
 
-    // Determine risk level
-    let riskLevel: "low" | "medium" | "high" = "low";
-    const warnings: string[] = [];
+    try {
+      const valueWei = parseEther(formData.amount);
+      const response = await fetch("/api/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          to: formData.recipient,
+          value: valueWei.toString(),
+          data: "0x",
+          from: address,
+          gasLimit: "150000",
+        }),
+      });
 
-    if (amount > 0.1) {
-      riskLevel = "medium";
-      warnings.push("Large transaction amount");
+      const result = await response.json();
+
+      if (!result.success && result.error) {
+        addToast(`Simulation failed: ${result.error}`, "error");
+        setIsSimulating(false);
+        return;
+      }
+
+      // Convert gas estimate to BNB cost
+      const estimatedGasUnits = BigInt(result.estimatedGas || "21000");
+      const gasPriceGwei = parseFloat(result.gasPrice || "5");
+      const gasPriceWei = BigInt(Math.floor(gasPriceGwei * 1e9));
+      const estimatedCostWei = estimatedGasUnits * gasPriceWei;
+      const estimatedCostBnb = Number(estimatedCostWei) / 1e18;
+
+      const totalCost = amount + estimatedCostBnb;
+      const finalBalance = currentBal - totalCost;
+
+      // Build risk assessment from simulation result
+      let riskLevel: "low" | "medium" | "high" = result.riskFlag || "low";
+      const warnings: string[] = [];
+
+      if (!result.success) {
+        riskLevel = "high";
+        warnings.push("Transaction simulation indicates potential failure");
+      }
+
+      if (amount > parseFloat(currentBalance) * 0.5) {
+        if (riskLevel === "low") riskLevel = "medium";
+        warnings.push("Sending more than 50% of your balance");
+      }
+
+      if (finalBalance < 0.01) {
+        riskLevel = "high";
+        warnings.push("Balance will be very low after transaction");
+      }
+
+      if (finalBalance < 0) {
+        riskLevel = "high";
+        warnings.push("Insufficient balance for this transaction");
+      }
+
+      setSimulation({
+        amount: formData.amount,
+        recipient: formData.recipient,
+        estimatedGas: estimatedCostBnb.toFixed(6),
+        gasPrice: `${gasPriceGwei.toFixed(1)} Gwei`,
+        totalCost: totalCost.toFixed(6),
+        finalBalance: finalBalance.toFixed(6),
+        riskLevel,
+        warnings,
+      });
+
+      addToast("Transaction simulated with real gas data", "success");
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "Unknown error";
+      addToast(`Simulation error: ${msg}`, "error");
+    } finally {
+      setIsSimulating(false);
     }
-
-    if (finalBalance < 0.01) {
-      riskLevel = "high";
-      warnings.push("Balance will be very low after transaction");
-    }
-
-    if (finalBalance < 0) {
-      riskLevel = "high";
-      warnings.push("Insufficient balance for this transaction");
-    }
-
-    setSimulation({
-      amount: formData.amount,
-      recipient: formData.recipient,
-      estimatedGas,
-      totalCost: totalCost.toFixed(6),
-      finalBalance: finalBalance.toFixed(6),
-      riskLevel,
-      warnings,
-    });
-
-    addToast("✓ Transaction simulated successfully", "success");
   };
 
   if (!isOpen) return null;
@@ -98,7 +147,7 @@ export function TransactionSimulation({
       <div className="glass-strong rounded-xl border border-[rgba(0,215,255,0.2)] w-full max-w-2xl max-h-[80vh] overflow-y-auto p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-bold text-gradient font-mono">Transaction Preview 👁️</h2>
+          <h2 className="text-lg font-bold text-gradient font-mono">Transaction Preview</h2>
           <button
             onClick={onClose}
             className="w-6 h-6 rounded flex items-center justify-center hover:bg-white/10 transition-colors"
@@ -148,9 +197,21 @@ export function TransactionSimulation({
             {/* Simulate Button */}
             <button
               onClick={handleSimulate}
-              className="w-full px-4 py-2.5 rounded-lg bg-[rgba(0,215,255,0.1)] border border-[rgba(0,215,255,0.3)] text-[#00d4ff] font-mono font-semibold hover:bg-[rgba(0,215,255,0.2)] transition-all"
+              disabled={isSimulating}
+              className="w-full px-4 py-2.5 rounded-lg bg-[rgba(0,215,255,0.1)] border border-[rgba(0,215,255,0.3)] text-[#00d4ff] font-mono font-semibold hover:bg-[rgba(0,215,255,0.2)] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
-              Simulate Transaction 🔍
+              {isSimulating ? (
+                <span className="flex items-center justify-center gap-2">
+                  <span className="flex gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#00d4ff] animate-bounce" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#00d4ff] animate-bounce" style={{ animationDelay: "0.15s" }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#00d4ff] animate-bounce" style={{ animationDelay: "0.3s" }} />
+                  </span>
+                  Simulating on BSC Testnet...
+                </span>
+              ) : (
+                "Simulate Transaction"
+              )}
             </button>
           </div>
         ) : (
@@ -190,6 +251,10 @@ export function TransactionSimulation({
                     <span className="text-white/60">Estimated Gas Fee:</span>
                     <span className="text-yellow-400">{simulation.estimatedGas} BNB</span>
                   </div>
+                  <div className="flex justify-between">
+                    <span className="text-white/60">Gas Price:</span>
+                    <span className="text-white/40">{simulation.gasPrice}</span>
+                  </div>
                   <div className="h-px bg-white/10 my-2" />
                   <div className="flex justify-between">
                     <span className="text-white font-semibold">Total Cost:</span>
@@ -216,10 +281,10 @@ export function TransactionSimulation({
                 </div>
                 <div className="text-xs text-white/40 font-mono mt-1">
                   {simulation.riskLevel === "high"
-                    ? "⚠️ Low balance warning"
+                    ? "Low balance warning"
                     : simulation.riskLevel === "medium"
-                      ? "⚠️ Medium risk"
-                      : "✓ Safe balance"}
+                      ? "Medium risk"
+                      : "Safe balance"}
                 </div>
               </div>
 
@@ -235,18 +300,18 @@ export function TransactionSimulation({
                         : "bg-green-500/20 text-green-300"
                   }`}
                 >
-                  {simulation.riskLevel === "high" ? "🔴 HIGH" : simulation.riskLevel === "medium" ? "🟡 MEDIUM" : "🟢 LOW"}
+                  {simulation.riskLevel === "high" ? "HIGH" : simulation.riskLevel === "medium" ? "MEDIUM" : "LOW"}
                 </span>
               </div>
 
               {/* Warnings */}
               {simulation.warnings.length > 0 && (
                 <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3">
-                  <h4 className="text-xs font-mono font-semibold text-red-400 mb-2">⚠️ Warnings:</h4>
+                  <h4 className="text-xs font-mono font-semibold text-red-400 mb-2">Warnings:</h4>
                   <ul className="space-y-1">
                     {simulation.warnings.map((warning, i) => (
                       <li key={i} className="text-xs font-mono text-red-300">
-                        • {warning}
+                        - {warning}
                       </li>
                     ))}
                   </ul>
@@ -267,14 +332,19 @@ export function TransactionSimulation({
               </button>
               <button
                 onClick={() => {
-                  addToast("✓ Ready to confirm transaction", "success");
-                  onConfirm?.();
+                  if (simulation && onConfirm) {
+                    onConfirm({
+                      amount: simulation.amount,
+                      recipient: simulation.recipient,
+                    });
+                  }
+                  addToast("Proceeding to execute transaction", "success");
                   onClose();
                 }}
                 disabled={parseFloat(simulation.finalBalance) < 0}
                 className="flex-1 px-4 py-2 rounded-lg bg-[rgba(0,255,136,0.1)] border border-[rgba(0,255,136,0.3)] text-[#00ff88] font-mono font-semibold hover:bg-[rgba(0,255,136,0.2)] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
-                Proceed to Confirm ✓
+                Proceed to Execute
               </button>
             </div>
           </div>
