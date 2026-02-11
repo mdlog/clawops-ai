@@ -1,0 +1,216 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --neon-green: #00ff88;
+  --neon-green-dim: #00cc6a;
+  --neon-blue: #00d4ff;
+  --neon-purple: #a855f7;
+  --bg-primary: #050a0e;
+  --bg-secondary: #0a1018;
+  --bg-card: #0d1520;
+  --border-dim: rgba(0, 255, 136, 0.08);
+  --border-glow: rgba(0, 255, 136, 0.25);
+}
+
+body {
+  color: #c8d6e5;
+  background: var(--bg-primary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* ===== Animated Grid Background ===== */
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+/* ===== Gradient Glow Orbs ===== */
+.orb-green {
+  position: fixed;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(0, 255, 136, 0.06) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+.orb-blue {
+  position: fixed;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(0, 212, 255, 0.04) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ===== Glassmorphism Card ===== */
+.glass {
+  background: rgba(13, 21, 32, 0.6);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 255, 136, 0.08);
+}
+.glass-strong {
+  background: rgba(13, 21, 32, 0.85);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  border: 1px solid rgba(0, 255, 136, 0.12);
+}
+
+/* ===== Neon Glow Effects ===== */
+.glow-green {
+  box-shadow: 0 0 20px rgba(0, 255, 136, 0.15), 0 0 60px rgba(0, 255, 136, 0.05);
+}
+.glow-green-strong {
+  box-shadow: 0 0 20px rgba(0, 255, 136, 0.3), 0 0 80px rgba(0, 255, 136, 0.1);
+}
+.text-glow-green {
+  text-shadow: 0 0 10px rgba(0, 255, 136, 0.5), 0 0 40px rgba(0, 255, 136, 0.2);
+}
+
+/* ===== Neon Buttons ===== */
+.btn-neon {
+  position: relative;
+  background: linear-gradient(135deg, rgba(0, 255, 136, 0.15), rgba(0, 212, 255, 0.1));
+  border: 1px solid rgba(0, 255, 136, 0.3);
+  color: #00ff88;
+  transition: all 0.3s ease;
+}
+.btn-neon:hover {
+  background: linear-gradient(135deg, rgba(0, 255, 136, 0.25), rgba(0, 212, 255, 0.15));
+  border-color: rgba(0, 255, 136, 0.5);
+  box-shadow: 0 0 25px rgba(0, 255, 136, 0.2), 0 0 80px rgba(0, 255, 136, 0.05);
+  transform: translateY(-1px);
+}
+.btn-neon-solid {
+  background: linear-gradient(135deg, #00ff88, #00cc6a);
+  border: none;
+  color: #050a0e;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+.btn-neon-solid:hover {
+  box-shadow: 0 0 30px rgba(0, 255, 136, 0.4), 0 0 80px rgba(0, 255, 136, 0.1);
+  transform: translateY(-1px);
+}
+.btn-neon-solid:disabled {
+  background: linear-gradient(135deg, #1a2a20, #162018);
+  color: #4a6a50;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* ===== Scanning Line ===== */
+@keyframes scan {
+  0% { top: 0; opacity: 1; }
+  50% { opacity: 0.5; }
+  100% { top: 100%; opacity: 0; }
+}
+.scan-line {
+  position: relative;
+  overflow: hidden;
+}
+.scan-line::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0, 255, 136, 0.4), transparent);
+  animation: scan 3s ease-in-out infinite;
+}
+
+/* ===== Typing Cursor ===== */
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.cursor-blink {
+  animation: blink-cursor 1s step-end infinite;
+}
+
+/* ===== Status Dot Pulse ===== */
+@keyframes status-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(0, 255, 136, 0); }
+}
+.status-dot {
+  animation: status-pulse 2s ease-in-out infinite;
+}
+
+/* ===== Data Stream ===== */
+@keyframes data-flow {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 0% 100%; }
+}
+.data-stream {
+  background: linear-gradient(180deg, transparent 0%, rgba(0, 255, 136, 0.03) 50%, transparent 100%);
+  background-size: 100% 200%;
+  animation: data-flow 4s linear infinite;
+}
+
+/* ===== Slide-up Animation ===== */
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-slide-up {
+  animation: slide-up 0.4s ease-out;
+}
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+/* ===== Border Glow Pulse ===== */
+@keyframes border-glow-pulse {
+  0%, 100% { border-color: rgba(0, 255, 136, 0.1); }
+  50% { border-color: rgba(0, 255, 136, 0.3); }
+}
+.border-glow-pulse {
+  animation: border-glow-pulse 3s ease-in-out infinite;
+}
+
+/* ===== Input Glow ===== */
+.input-glow:focus {
+  border-color: rgba(0, 255, 136, 0.4) !important;
+  box-shadow: 0 0 15px rgba(0, 255, 136, 0.1), inset 0 0 15px rgba(0, 255, 136, 0.03);
+}
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 255, 136, 0.15);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 255, 136, 0.3);
+}
+
+/* ===== Gradient Text ===== */
+.text-gradient {
+  background: linear-gradient(135deg, #00ff88, #00d4ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ===== Loading dots ===== */
+@keyframes bounce-dot {
+  0%, 80%, 100% { transform: scale(0); }
+  40% { transform: scale(1); }
+}
